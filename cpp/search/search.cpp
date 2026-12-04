@@ -798,7 +798,9 @@ void Search::beginSearch(bool pondering) {
     rootSymmetries.push_back(0);
   }
 
-  //Extending a chain in atari at its last liberty, when the ladder captures it anyway, only feeds the opponent more stones.
+  //Running a ladder that captures anyway - extending a chain in atari at its last liberty to two liberties, for the
+  //attacker to atari again - only feeds the opponent more stones. An extension that leaves one liberty (a sacrifice)
+  //is not a run and stays allowed.
   std::fill(rootDeadLadderEscapeLoc,rootDeadLadderEscapeLoc+Board::MAX_ARR_SIZE, false);
   if(searchParams.avoidDeadLadderEscapes) {
     Board copy(rootBoard);
@@ -813,7 +815,7 @@ void Search::beginSearch(bool pondering) {
           do {
             for(int i = 0; i<4; i++) {
               Loc adj = cur + rootBoard.adj_offsets[i];
-              if(rootBoard.colors[adj] == C_EMPTY)
+              if(rootBoard.colors[adj] == C_EMPTY && rootBoard.getNumLibertiesAfterPlay(adj,rootPla,3) == 2)
                 rootDeadLadderEscapeLoc[adj] = true;
             }
             cur = rootBoard.next_in_chain[cur];
