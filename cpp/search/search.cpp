@@ -798,6 +798,31 @@ void Search::beginSearch(bool pondering) {
     rootSymmetries.push_back(0);
   }
 
+  //Extending a chain in atari at its last liberty, when the ladder captures it anyway, only feeds the opponent more stones.
+  std::fill(rootDeadLadderEscapeLoc,rootDeadLadderEscapeLoc+Board::MAX_ARR_SIZE, false);
+  if(searchParams.avoidDeadLadderEscapes) {
+    Board copy(rootBoard);
+    vector<Loc> buf;
+    for(int y = 0; y<rootBoard.y_size; y++) {
+      for(int x = 0; x<rootBoard.x_size; x++) {
+        Loc loc = Location::getLoc(x,y,rootBoard.x_size);
+        if(rootBoard.colors[loc] != rootPla || rootBoard.chain_head[loc] != loc || rootBoard.getNumLiberties(loc) != 1)
+          continue;
+        if(copy.searchIsLadderCaptured(loc,true,buf)) {
+          Loc cur = loc;
+          do {
+            for(int i = 0; i<4; i++) {
+              Loc adj = cur + rootBoard.adj_offsets[i];
+              if(rootBoard.colors[adj] == C_EMPTY)
+                rootDeadLadderEscapeLoc[adj] = true;
+            }
+            cur = rootBoard.next_in_chain[cur];
+          } while(cur != loc);
+        }
+      }
+    }
+  }
+
   computeRootSymRepresentativeLocs();
 
   SearchThread dummyThread(-1, *this);
